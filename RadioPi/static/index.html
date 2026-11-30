@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Internetradio</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f4f4f6; --fg:#1b1b1f; --card:#fff; --acc:#2a6df4; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#16161a; --fg:#eee; --card:#23232a; } }
+  body { margin:0; font:16px system-ui,sans-serif; background:var(--bg); color:var(--fg); }
+  main { max-width:560px; margin:0 auto; padding:16px; }
+  section { background:var(--card); border-radius:12px; padding:14px; margin-bottom:14px; }
+  h2 { margin:0 0 10px; font-size:1rem; opacity:.7; text-transform:uppercase; letter-spacing:.05em; }
+  button { font:inherit; border:0; border-radius:8px; padding:10px 14px; background:var(--acc); color:#fff; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--fg); border:1px solid #8884; }
+  .st { display:flex; width:100%; text-align:left; margin-bottom:6px; background:transparent; color:var(--fg); border:1px solid #8884; }
+  .st.on { background:var(--acc); color:#fff; }
+  input[type=range] { width:100%; }
+  .row { display:flex; gap:8px; align-items:center; justify-content:space-between; margin-bottom:6px; }
+  #now { font-weight:600; min-height:1.4em; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:#c33; margin-right:6px; }
+  .dot.ok { background:#2b9d4a; }
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <h2>Spelas nu</h2>
+    <div id="now">–</div>
+    <div class="row" style="margin-top:10px">
+      <input id="vol" type="range" min="0" max="100">
+      <button class="ghost" id="stop">Stopp</button>
+    </div>
+  </section>
+  <section><h2>Kanaler</h2><div id="stations"></div></section>
+  <section>
+    <h2>Bluetooth-hörlurar</h2>
+    <div id="btstatus"></div>
+    <div id="btlist"></div>
+    <div class="row">
+      <button id="scan">Sök enheter (8 s)</button>
+      <button class="ghost" id="btoff">Koppla från</button>
+    </div>
+    <small>Sätt hörlurarna i parkopplingsläge innan du söker.</small>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const post = (u, b={}) => fetch(u, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(b)}).then(r => r.json());
+
+async function refresh() {
+  const s = await (await fetch('/api/status')).json();
+  $('stations').innerHTML = '';
+  s.stations.forEach((n, i) => {
+    const b = document.createElement('button');
+    b.className = 'st' + (s.station === i ? ' on' : '');
+    b.textContent = n;
+    b.onclick = async () => { await post('/api/play', {index:i}); refresh(); };
+    $('stations').append(b);
+  });
+  $('now').textContent = s.playing ? `${s.stations[s.station]} — ${s.title || '…'}` : '–';
+  if (document.activeElement !== $('vol')) $('vol').value = s.volume;
+  $('btstatus').innerHTML = `<span class="dot ${s.bt_connected ? 'ok' : ''}"></span>` +
+    (s.bt_mac ? (s.bt_connected ? 'Ansluten' : 'Ansluter…') + ` (${s.bt_mac})` : 'Ingen enhet vald');
+}
+async function loadBt(scan) {
+  $('btlist').textContent = scan ? 'Söker…' : '';
+  const devs = scan ? await post('/api/bt/scan') : await (await fetch('/api/bt/devices')).json();
+  $('btlist').innerHTML = '';
+  devs.forEach(d => {
+    const r = document.createElement('div'); r.className = 'row';
+    r.innerHTML = `<span>${d.name}${d.connected ? ' ✔' : ''}</span>`;
+    const b = document.createElement('button'); b.textContent = 'Anslut';
+    b.onclick = async () => { b.textContent = '…'; const x = await post('/api/bt/connect', {mac:d.mac}); b.textContent = x.ok ? 'OK' : 'Misslyckades'; refresh(); };
+    r.append(b); $('btlist').append(r);
+  });
+}
+$('vol').oninput = e => post('/api/volume', {volume:+e.target.value});
+$('stop').onclick = async () => { await post('/api/stop'); refresh(); };
+$('scan').onclick = () => loadBt(true);
+$('btoff').onclick = async () => { await post('/api/bt/disconnect'); refresh(); };
+refresh(); loadBt(false); setInterval(refresh, 5000);
+</script>
+</body>
+</html>
