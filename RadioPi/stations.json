@@ -1,0 +1,11 @@
+[
+  {"name": "Sveriges Radio P1", "url": "https://www.sverigesradio.se/topsy/direkt/srapi/132.mp3"},
+  {"name": "Sveriges Radio P2", "url": "https://www.sverigesradio.se/topsy/direkt/srapi/163.mp3"},
+  {"name": "Sveriges Radio P3", "url": "https://www.sverigesradio.se/topsy/direkt/srapi/164.mp3"},
+  {"name": "Sveriges Radio P4 Stockholm", "url": "https://www.sverigesradio.se/topsy/direkt/srapi/701.mp3"},
+  {"name": "Yle Vega Åboland", "url": "https://icecast.live.yle.fi/radio/YleVegaAboland/icecast.audio"},
+  {"name": "SomaFM Groove Salad", "url": "https://ice1.somafm.com/groovesalad-128-mp3"},
+  {"name": "SomaFM Deep Space One", "url": "https://ice1.somafm.com/deepspaceone-128-mp3"},
+  {"name": "Radio Paradise", "url": "https://stream.radioparadise.com/mp3-192"},
+  {"name": "BBC World Service", "url": "http://stream.live.vc.bbcmedia.co.uk/bbc_world_service"}
+]
